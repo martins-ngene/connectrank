@@ -1,16 +1,24 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ConnectRank | Smart Network Search & Hiring Authority Ranker</title>
-    <meta name="description" content="ConnectRank is a privacy-first tool that ranks your LinkedIn connections by skill relevance and decision-maker seniority for targeted outreach and referrals." />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <meta name="theme-color" content="#f5f6f8" />
+    <title>ConnectRank by Flowkeit | Smart Network Search & Hiring Authority Ranker</title>
+    <meta name="description" content="ConnectRank, a Flowkeit product, is a privacy-first tool that ranks your LinkedIn connections by skill relevance and decision-maker seniority for targeted outreach and referrals." />
+    <script>
+      // Apply the saved or system theme before first paint to avoid a flash.
+      (function () {
+        try {
+          var t = localStorage.getItem('connectrank-theme');
+          if (t !== 'light' && t !== 'dark') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          document.documentElement.classList.add(t);
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-blue-500 selection:text-white">
+  <body class="grain min-h-screen antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

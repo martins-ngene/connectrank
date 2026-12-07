@@ -1,131 +1,128 @@
-import React from 'react';
-import { Check, Sparkles, ArrowRight } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { Check, Sparkles } from 'lucide-react';
+import { SectionHeading } from './ui/SectionHeading';
+import { Button } from './ui/Button';
+import { gsap, motionEnabled } from '../lib/motion';
 
 interface ComparisonSectionProps {
   onScrollToRecommender: () => void;
 }
 
+const FREE = [
+  ['100% Zero-Persistence RAM', '(0 disk writes)'],
+  ['Dense Vector MiniLM-L6-v2 Embeddings'],
+  ['All 3 Tailored Cold DM Strategies'],
+  ['Remote / Worldwide 70+ Employer Filter'],
+  ['Unlimited Searches & 15-Item Pagination'],
+  ['Immediate GDPR Article 17 Purge'],
+];
+
+const PRO = [
+  'Everything in Community Free',
+  'Multi-Model AI Semantic Search (MiniLM + BGE-Large)',
+  'AI-Enriched Candidate Summaries & Match Highlights',
+  'Zero-Knowledge Encrypted Session Cloud Vault',
+  'Custom Persona Tone & Cold DM Style Tuning',
+];
+
 export const ComparisonSection: React.FC<ComparisonSectionProps> = ({ onScrollToRecommender }) => {
+  const root = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!root.current || !motionEnabled()) return;
+    const ctx = gsap.context(() => {
+      gsap.from('.pr-card', {
+        y: 100,
+        rotate: (i: number) => (i ? 3 : -3),
+        autoAlpha: 0,
+        stagger: 0.15,
+        duration: 1.6,
+        scrollTrigger: { trigger: '.pr-grid', start: 'top 82%' },
+      });
+      gsap.from('.pr-li', { x: -16, autoAlpha: 0, stagger: 0.05, duration: 0.9, scrollTrigger: { trigger: '.pr-grid', start: 'top 70%' } });
+    }, root);
+    return () => ctx.revert();
+  }, []);
+
   return (
-    <section
-      id="pricing"
-      className="scroll-mt-16 min-h-[calc(100dvh-4rem)] flex flex-col justify-center py-20 sm:py-28 border-t border-slate-200/80 dark:border-slate-800/80 bg-slate-50/40 dark:bg-slate-900/30 relative"
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full my-auto">
-        <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
-          <h2 className="font-display font-extrabold text-2xl sm:text-4xl text-slate-900 dark:text-white tracking-tight">
-            Transparent Pricing{' '}
-            <span className="bg-gradient-to-r from-blue-600 via-blue-500 to-sky-500 dark:from-blue-400 dark:via-sky-300 dark:to-blue-200 bg-clip-text text-transparent">
-              No Hidden Fees
-            </span>
-          </h2>
-          <p className="mt-3 text-slate-600 dark:text-slate-400 text-sm sm:text-base leading-relaxed">
-            ConnectRank is 100% free and open source. A cloud-hosted Pro tier is planned for teams and advanced workflows.
-          </p>
-        </div>
+    <section ref={root} id="pricing" className="relative scroll-mt-20 py-28 md:py-40">
+      <div className="mx-auto max-w-6xl px-5 md:px-8">
+        <SectionHeading
+          index="03"
+          eyebrow="Pricing"
+          lines={['Transparent Pricing.', 'No Hidden Fees.']}
+          gradientLine={1}
+          split
+          description="ConnectRank is 100% free and open source. A cloud-hosted Pro tier is planned for teams and advanced workflows."
+        />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 max-w-4xl mx-auto items-stretch">
-          {/* Card 1: ACTIVE / REAL FREE OPEN SOURCE */}
-          <div className="glass-card p-6 sm:p-8 rounded-2xl border-2 border-blue-500/50 dark:border-blue-500/60 shadow-xl shadow-blue-500/10 flex flex-col justify-between relative bg-white/90 dark:bg-slate-900/90 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-blue-500/20 transition-all duration-300">
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-gradient-to-r from-blue-600 to-sky-600 text-white text-[10px] font-bold uppercase tracking-wider shadow-sm">
-              Active &amp; 100% Free
+        <div className="pr-grid mt-16 grid grid-cols-1 items-stretch gap-5 md:mt-24 md:grid-cols-2">
+          {/* Free — active */}
+          <div className="pr-card relative flex flex-col overflow-hidden rounded-[32px] bg-[#0b1220] p-7 text-white sm:p-9">
+            <div className="pointer-events-none absolute -top-24 -right-20 size-[360px] rounded-full bg-flow/45 blur-[90px]" aria-hidden="true" />
+            <div className="pointer-events-none absolute -bottom-32 -left-16 size-[300px] rounded-full bg-sky/25 blur-[100px]" aria-hidden="true" />
+            <div className="relative flex items-center justify-between gap-3">
+              <span className="font-mono text-[0.72rem] tracking-[0.12em] text-white/60 uppercase">Community Open Source</span>
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-mint/20 px-3 py-1 text-[0.7rem] font-medium text-mint ring-1 ring-mint/30">Active &amp; 100% Free</span>
             </div>
-
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-1">
-                Community Open Source
-              </div>
-              <div className="flex items-baseline gap-1 my-3">
-                <span className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900 dark:text-white">$0</span>
-                <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">/ Free Forever</span>
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
-                Full-featured local and self-hosted recommendation engine with complete privacy guarantees.
-              </p>
-
-              <div className="space-y-3 text-xs text-slate-700 dark:text-slate-300">
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                  <span><strong>100% Zero-Persistence RAM</strong> (0 disk writes)</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                  <span>Dense Vector MiniLM-L6-v2 Embeddings</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                  <span>All 3 Tailored Cold DM Strategies</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                  <span>Remote / Worldwide 70+ Employer Filter</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                  <span>Unlimited Searches &amp; 15-Item Pagination</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                  <span>Immediate GDPR Article 17 Purge</span>
-                </div>
-              </div>
+            <div className="relative mt-8 flex items-baseline gap-2">
+              <span className="text-[clamp(4rem,9vw,6.5rem)] leading-none font-medium tracking-[-0.06em]">$0</span>
+              <span className="font-mono text-[0.78rem] text-white/55">/ Free Forever</span>
             </div>
-
-            <button
-              onClick={onScrollToRecommender}
-              className="mt-8 w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white font-semibold text-xs transition-all shadow-md shadow-blue-600/25 active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
-            >
-              <span>Use Free ConnectRank Now</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            <p className="relative mt-4 max-w-sm text-[0.92rem] leading-relaxed text-white/70">
+              Full-featured local and self-hosted recommendation engine with complete privacy guarantees.
+            </p>
+            <ul className="relative mt-8 space-y-3 border-t border-white/10 pt-7 text-[0.88rem] text-white/85">
+              {FREE.map(([a, b]) => (
+                <li key={a} className="pr-li flex items-start gap-3">
+                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-flow">
+                    <Check className="size-3" />
+                  </span>
+                  <span>
+                    {b ? <strong className="font-medium text-white">{a}</strong> : a} {b}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="relative mt-auto pt-10">
+              <Button variant="light" onClick={onScrollToRecommender} className="w-full justify-between">
+                Use Free ConnectRank Now
+              </Button>
+            </div>
           </div>
 
-          {/* Card 2: CONNECTRANK PRO ($10/mo) - COMING SOON */}
-          <div className="glass-card p-6 sm:p-8 rounded-2xl border-2 border-sky-500/40 dark:border-sky-500/40 shadow-xl shadow-sky-500/5 flex flex-col justify-between relative bg-white/90 dark:bg-slate-900/90 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-sky-500/20 transition-all duration-300">
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-gradient-to-r from-blue-600 to-sky-600 text-white text-[10px] font-bold uppercase tracking-wider shadow-sm flex items-center gap-1">
-              <Sparkles className="w-3 h-3" />
-              <span>Coming Soon</span>
+          {/* Pro — coming soon */}
+          <div className="pr-card relative flex flex-col overflow-hidden rounded-[32px] bg-surface p-7 ring-1 ring-line sm:p-9">
+            <div className="pointer-events-none absolute -right-16 -bottom-24 size-[300px] rounded-full bg-peach/30 blur-[90px]" style={{ opacity: 'var(--blob-opacity)' }} aria-hidden="true" />
+            <div className="relative flex items-center justify-between gap-3">
+              <span className="font-mono text-[0.72rem] tracking-[0.12em] text-muted uppercase">ConnectRank Pro</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-flow/10 px-3 py-1 text-[0.7rem] font-medium text-flow ring-1 ring-flow/20">
+                <Sparkles className="size-3" />
+                <span>Coming Soon</span>
+              </span>
             </div>
-
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-1 flex items-center gap-1.5">
-                <span>ConnectRank Pro</span>
-              </div>
-              <div className="flex items-baseline gap-1 my-3">
-                <span className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900 dark:text-white">$10</span>
-                <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">/ month</span>
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
-                Enhanced cloud capabilities for active networkers, job seekers, and recruiters.
-              </p>
-
-              <div className="space-y-3 text-xs text-slate-700 dark:text-slate-300">
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-sky-500 shrink-0 mt-0.5" />
-                  <span><strong>Everything in Community Free</strong></span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-sky-500 shrink-0 mt-0.5" />
-                  <span>Multi-Model AI Semantic Search (MiniLM + BGE-Large)</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-sky-500 shrink-0 mt-0.5" />
-                  <span>AI-Enriched Candidate Summaries &amp; Match Highlights</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-sky-500 shrink-0 mt-0.5" />
-                  <span>Zero-Knowledge Encrypted Session Cloud Vault</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-sky-500 shrink-0 mt-0.5" />
-                  <span>Custom Persona Tone &amp; Cold DM Style Tuning</span>
-                </div>
-              </div>
+            <div className="relative mt-8 flex items-baseline gap-2">
+              <span className="text-[clamp(4rem,9vw,6.5rem)] leading-none font-medium tracking-[-0.06em] text-ink">$10</span>
+              <span className="font-mono text-[0.78rem] text-muted">/ month</span>
             </div>
-
-            <div className="mt-8 w-full py-2.5 rounded-xl bg-sky-500/10 dark:bg-sky-500/15 border border-sky-500/20 text-sky-600 dark:text-sky-400 font-semibold text-xs flex items-center justify-center gap-1.5 select-none">
-              <Sparkles className="w-3.5 h-3.5 text-sky-500 animate-pulse" />
-              <span>Coming Soon</span>
+            <p className="relative mt-4 max-w-sm text-[0.92rem] leading-relaxed text-muted">
+              Enhanced cloud capabilities for active networkers, job seekers, and recruiters.
+            </p>
+            <ul className="relative mt-8 space-y-3 border-t border-line pt-7 text-[0.88rem] text-ink/80">
+              {PRO.map((f, i) => (
+                <li key={f} className="pr-li flex items-start gap-3">
+                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-flow/10 text-flow">
+                    <Check className="size-3" />
+                  </span>
+                  {i === 0 ? <strong className="font-medium text-ink">{f}</strong> : <span>{f}</span>}
+                </li>
+              ))}
+            </ul>
+            <div className="relative mt-auto pt-10">
+              <div className="flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-full bg-ink/[0.04] text-[0.92rem] font-medium text-muted ring-1 ring-line select-none">
+                <Sparkles className="size-4 animate-pulse text-flow" />
+                <span>Coming Soon</span>
+              </div>
             </div>
           </div>
         </div>

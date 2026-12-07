@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { ChevronDown, HelpCircle, ShieldCheck, ExternalLink } from 'lucide-react';
+import clsx from 'clsx';
+import { Plus } from 'lucide-react';
+import { RevealText } from './ui/RevealText';
 
 interface FAQItem {
   q: string;
@@ -17,7 +19,7 @@ const FAQS: FAQItem[] = [
   },
   {
     q: 'Is ConnectRank affiliated with or authorized by LinkedIn Corporation?',
-    a: 'No. ConnectRank is an independent, open-source developer utility and is not affiliated with, sponsored by, or endorsed by LinkedIn Corporation or Microsoft. It relies solely on your official, user-requested data export archive, requiring zero scraping, zero automated bots, and zero third-party credential access.',
+    a: 'No. ConnectRank is an independent, open-source developer utility built by Flowkeit and is not affiliated with, sponsored by, or endorsed by LinkedIn Corporation or Microsoft. It relies solely on your official, user-requested data export archive, requiring zero scraping, zero automated bots, and zero third-party credential access.',
   },
   {
     q: 'How are the Semantic Match and Hiring Authority scores calculated?',
@@ -35,69 +37,64 @@ const FAQS: FAQItem[] = [
 
 export const FAQSection: React.FC = () => {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
-
-  const toggle = (idx: number) => {
-    setOpenIndex((prev) => (prev === idx ? null : idx));
-  };
+  const toggle = (idx: number) => setOpenIndex((prev) => (prev === idx ? null : idx));
 
   return (
-    <section
-      id="faq"
-      className="scroll-mt-16 min-h-[calc(100dvh-4rem)] flex flex-col justify-center py-20 sm:py-28 relative border-t border-slate-200/80 dark:border-slate-800/80"
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full my-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          {/* Left Column: Heading */}
-          <div className="lg:col-span-4">
-            <h2 className="font-display font-extrabold text-2xl sm:text-4xl text-slate-900 dark:text-white tracking-tight">
-              Frequently Asked{' '}
-              <span className="bg-gradient-to-r from-blue-600 via-blue-500 to-sky-500 dark:from-blue-400 dark:via-sky-300 dark:to-blue-200 bg-clip-text text-transparent">
-                Questions
-              </span>
-            </h2>
-            <p className="mt-3 text-slate-600 dark:text-slate-400 text-xs sm:text-sm leading-relaxed">
-              Common questions about search accuracy, data privacy, and outreach etiquette.
-            </p>
-          </div>
+    <section id="faq" className="relative scroll-mt-20 py-28 md:py-40">
+      <div className="mx-auto grid max-w-6xl gap-12 px-5 md:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <p className="eyebrow mb-5 flex items-center gap-3" data-reveal>
+            <span className="text-flow">(04)</span>
+            <span className="h-px w-8 bg-line" aria-hidden="true" />
+            FAQ
+          </p>
+          <RevealText lines={['Frequently Asked', 'Questions']} lineClassName={(i) => (i === 1 ? 'text-gradient' : undefined)} className="display text-[clamp(2.5rem,5.4vw,4.6rem)] text-ink" />
+          <p data-reveal className="mt-6 max-w-xs font-mono text-[0.84rem] leading-[1.75] text-ink/70">
+            Common questions about search accuracy, data privacy, and outreach etiquette.
+          </p>
+        </div>
 
-          {/* Right Column: Accordion Items */}
-          <div className="lg:col-span-8 space-y-3">
-            {FAQS.map((faq, idx) => {
-              const isOpen = openIndex === idx;
-              return (
-                <div
-                  key={faq.q}
-                  className={`rounded-2xl border transition-all glass-panel overflow-hidden ${
-                    isOpen
-                      ? 'border-blue-500/50 bg-white dark:bg-slate-900/90 shadow-sm'
-                      : 'border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700'
-                  }`}
-                >
+        <ul className="border-t border-line">
+          {FAQS.map((faq, idx) => {
+            const isOpen = openIndex === idx;
+            return (
+              <li key={faq.q} data-reveal className="border-b border-line">
+                <h3>
                   <button
                     onClick={() => toggle(idx)}
-                    className="w-full text-left px-5 py-4 flex items-center justify-between gap-4 cursor-pointer"
                     aria-expanded={isOpen}
+                    aria-controls={`faq-a-${idx}`}
+                    className="group flex w-full items-start justify-between gap-6 py-6 text-left"
                   >
-                    <span className="font-display font-semibold text-sm sm:text-base text-slate-900 dark:text-white">
+                    <span className="text-[1.05rem] font-medium tracking-[-0.02em] text-ink transition-transform duration-500 ease-[var(--ease-apple)] group-hover:translate-x-1.5 md:text-[1.2rem]">
                       {faq.q}
                     </span>
-                    <ChevronDown
-                      className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${
-                        isOpen ? 'rotate-180 text-blue-500' : ''
-                      }`}
-                    />
+                    <span
+                      className={clsx(
+                        'grid size-9 shrink-0 place-items-center rounded-full ring-1 transition-all duration-500 ease-[var(--ease-apple)]',
+                        isOpen ? 'rotate-45 bg-flow text-white ring-flow' : 'text-ink ring-line group-hover:bg-ink/5',
+                      )}
+                    >
+                      <Plus className="size-4" />
+                    </span>
                   </button>
-
-                  {isOpen && (
-                    <div className="px-5 pb-5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800/60 pt-3 animate-fade-in">
-                      {faq.a}
-                    </div>
+                </h3>
+                <div
+                  id={`faq-a-${idx}`}
+                  inert={!isOpen}
+                  className={clsx(
+                    'grid transition-[grid-template-rows,opacity] duration-700 ease-[var(--ease-apple)]',
+                    isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
                   )}
+                >
+                  <p className="overflow-hidden pr-14 font-mono text-[0.84rem] leading-[1.8] text-ink/70">
+                    <span className="block pb-7">{faq.a}</span>
+                  </p>
                 </div>
-              );
-            })}
-          </div>
-        </div>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </section>
   );

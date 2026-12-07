@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Header } from './components/Header';
 import { PitchBar } from './components/PitchBar';
 import { WeightSliders } from './components/WeightSliders';
@@ -9,15 +9,18 @@ import { CSVUploadModal } from './components/CSVUploadModal';
 import { TermsModal } from './components/TermsModal';
 import { StatBanner } from './components/StatBanner';
 import { HeroSection } from './components/HeroSection';
-import { FeatureGrid } from './components/FeatureGrid';
 import { HowItWorks } from './components/HowItWorks';
 import { ComparisonSection } from './components/ComparisonSection';
 import { FAQSection } from './components/FAQSection';
 import { WatermarkFooter } from './components/WatermarkFooter';
+import { CTABand } from './components/CTABand';
+import { SectionHeading } from './components/ui/SectionHeading';
 import { useTheme } from './hooks/useTheme';
+import { gsap, motionEnabled, ScrollTrigger, scrollToId, setScrollLocked, startSmoothScroll } from './lib/motion';
 import { Candidate, UploadResponse } from './types';
 import { fetchHealth, fetchRecommendations, purgeSessionData } from './services/api';
 import { Sparkles, AlertCircle, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
+import clsx from 'clsx';
 import * as Sentry from '@sentry/react';
 
 const PAGE_SIZE = 6;
@@ -55,12 +58,56 @@ export function App() {
     setTimeout(() => setToastMessage(null), 4000);
   };
 
-  const scrollToRecommender = () => {
-    const el = document.getElementById('recommender');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
+  const ready = true;
+  const workspaceRef = useRef<HTMLElement>(null);
+
+  const scrollToRecommender = () => scrollToId('recommender');
+
+  // Smooth scrolling for the whole page
+  useEffect(() => startSmoothScroll(), []);
+
+  // Freeze page scroll while any sheet is open
+  const anyModalOpen = isUploadOpen || isTermsOpen || !!selectedCandidateForDM;
+  useEffect(() => {
+    setScrollLocked(anyModalOpen);
+  }, [anyModalOpen]);
+
+  // Generic reveal for [data-reveal] blocks, the workspace window tilt, and pausing off-screen illustrations
+  useEffect(() => {
+    if (!ready || !motionEnabled()) return;
+    const ctx = gsap.context(() => {
+      gsap.set('[data-reveal]', { y: 36, autoAlpha: 0 });
+      ScrollTrigger.batch('[data-reveal]', {
+        start: 'top 90%',
+        once: true,
+        onEnter: (els) => gsap.to(els, { y: 0, autoAlpha: 1, stagger: 0.08, duration: 1.2, ease: 'expo.out', overwrite: true }),
+      });
+      if (workspaceRef.current) {
+        gsap.fromTo(
+          '.ws-window',
+          { rotateX: 14, scale: 0.92, y: 60, transformPerspective: 1800, transformOrigin: '50% 0%' },
+          {
+            rotateX: 0,
+            scale: 1,
+            y: 0,
+            ease: 'none',
+            scrollTrigger: { trigger: workspaceRef.current, start: 'top 95%', end: 'top 15%', scrub: 0.8 },
+          },
+        );
+      }
+    });
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.target.classList.toggle('ill-paused', !e.isIntersecting)),
+      { rootMargin: '120px' },
+    );
+    document.querySelectorAll('.hiw-art').forEach((el) => io.observe(el));
+    const refresh = window.setTimeout(() => ScrollTrigger.refresh(), 400);
+    return () => {
+      window.clearTimeout(refresh);
+      io.disconnect();
+      ctx.revert();
+    };
+  }, [ready]);
 
   // 1. Initial health check & demo profile count
   useEffect(() => {
@@ -131,12 +178,7 @@ export function App() {
     // Automatically query and render recommendations using the new session ID immediately
     await executeSearch(pitch, remoteOnly, res.session_id);
     // Smooth scroll down to the recommender results section
-    setTimeout(() => {
-      const el = document.getElementById('results-section');
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }, 150);
+    setTimeout(() => scrollToId('recommender'), 150);
   };
 
   // Handle GDPR purge
@@ -181,20 +223,23 @@ export function App() {
     executeSearch(pitch, enabled);
   };
 
-  return (
-    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col selection:bg-blue-500 selection:text-white transition-colors duration-200">
-      {/* Background Ambient Glows */}
-      <div className="fixed inset-0 pointer-events-none hero-glow-light dark:hero-glow-dark -z-10" />
+  const totalPages = Math.ceil(candidates.length / PAGE_SIZE);
 
-      {/* Toast Notification */}
+  return (
+    <div className="flex min-h-screen w-full max-w-full flex-col overflow-x-clip bg-paper text-ink transition-colors duration-500">
+      {/* Toast */}
       {toastMessage && (
-        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-blue-500/40 text-slate-900 dark:text-blue-200 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs animate-in slide-in-from-bottom-5">
-          <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+        <div
+          role="status"
+          className="glass animate-rise fixed inset-x-4 bottom-5 z-[65] mx-auto flex max-w-md items-center gap-2.5 rounded-full py-2.5 pr-5 pl-2.5 text-[0.82rem] text-ink sm:bottom-8"
+        >
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-mint/15 text-mint">
+            <ShieldCheck className="size-4" />
+          </span>
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Global Header */}
       <Header
         sessionId={sessionId}
         profileCount={totalIndexed}
@@ -204,233 +249,215 @@ export function App() {
         isPurging={isPurging}
         isDark={isDark}
         onToggleTheme={toggleTheme}
+        ready={ready}
       />
 
-      {/* Landing Page Hero Section */}
-      <HeroSection
-        onOpenUpload={() => setIsUploadOpen(true)}
-        onScrollToRecommender={scrollToRecommender}
-      />
+      <main>
+        <HeroSection onOpenUpload={() => setIsUploadOpen(true)} onScrollToRecommender={scrollToRecommender} ready={ready} />
 
-      {/* Interactive Recommender Hub: 100vh Split 2-Column Workspace */}
-      <section
-        id="recommender"
-        className="scroll-mt-16 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 w-full lg:h-[calc(100dvh-4rem)] lg:min-h-[720px] flex flex-col justify-between"
-      >
-        {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3 pb-3 border-b border-slate-200/80 dark:border-slate-800/80 shrink-0">
-          <div>
-            <h2 className="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white tracking-tight">
-              Candidate Search &amp; Ranking
-            </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-              Search target roles or skills. Profiles are scored by semantic match and hiring authority in session RAM.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setIsUploadOpen(true)}
-              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-blue-600/20 transition-all cursor-pointer"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              <span>Upload CSV</span>
-            </button>
-          </div>
-        </div>
-
-        {/* 2-Section Workspace Body */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch overflow-hidden pb-1">
-          {/* Left Column: Filters & Tuning */}
-          <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-2 lg:overflow-y-auto pr-1 pb-2">
-            {/* Pitch Search Bar */}
-            <PitchBar
-              onSearch={(p) => {
-                setPitch(p);
-                executeSearch(p);
-              }}
-              isLoading={isLoading}
-              initialValue={pitch}
-            />
-
-            {/* Analytics & Session Status */}
-            <StatBanner
-              candidates={candidates}
-              totalIndexed={totalIndexed}
-              sessionId={sessionId}
-              secondsRemaining={secondsRemaining}
-            />
-
-            {/* Weighting & Filter Controls */}
-            <WeightSliders
-              semanticWeight={semanticWeight}
-              authorityWeight={authorityWeight}
-              topK={topK}
-              minAuthority={minAuthority}
-              remoteOnly={remoteOnly}
-              onChangeWeights={(sem, auth) => {
-                setSemanticWeight(sem);
-                setAuthorityWeight(auth);
-              }}
-              onChangeTopK={setTopK}
-              onChangeMinAuthority={setMinAuthority}
-              onChangeRemoteOnly={handleToggleRemoteOnly}
-              onReset={handleResetWeights}
-            />
+        {/* Interactive workspace */}
+        <section ref={workspaceRef} id="recommender" className="relative scroll-mt-20 py-24 md:py-36">
+          <div className="mx-auto max-w-6xl px-5 md:px-8">
+            <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+              <SectionHeading
+                index="01"
+                eyebrow="Workspace"
+                lines={['Candidate Search', '& Ranking.']}
+                gradientLine={1}
+                description="Search target roles or skills. Profiles are scored by semantic match and hiring authority in session RAM."
+              />
+              <div data-reveal className="shrink-0">
+                <button
+                  onClick={() => setIsUploadOpen(true)}
+                  className="group relative inline-flex h-[3.25rem] items-center gap-2 overflow-hidden rounded-full bg-solid px-6 text-[0.92rem] font-medium text-on-solid"
+                >
+                  <span className="absolute inset-0 translate-y-full rounded-full bg-flow transition-transform duration-700 ease-[var(--ease-apple)] group-hover:translate-y-0" aria-hidden="true" />
+                  <Upload className="relative size-4 group-hover:text-white" />
+                  <span className="relative transition-colors group-hover:text-white">Upload CSV</span>
+                </button>
+              </div>
+            </div>
           </div>
 
-          {/* Right Column: Recommended Connections */}
-          <div className="lg:col-span-7 xl:col-span-8 flex flex-col min-h-0 h-full glass-panel rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800/80 overflow-hidden">
-            {/* Results Header */}
-            <div id="results-section" className="flex items-center justify-between gap-2.5 pb-3 border-b border-slate-200/80 dark:border-slate-800/80 shrink-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white">
-                  Recommended Connections
-                </h3>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium">
-                  {candidates.length} {candidates.length === 1 ? 'match' : 'matches'}
-                </span>
-                {Math.ceil(candidates.length / PAGE_SIZE) > 1 && (
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20 font-medium">
-                    Page {currentPage} of {Math.ceil(candidates.length / PAGE_SIZE)}
+          <div className="mx-auto mt-14 max-w-[1240px] px-3 md:mt-20 md:px-5">
+            <div className="ws-window overflow-hidden rounded-[32px] bg-surface ring-1 ring-line shadow-[0_50px_120px_-50px_rgba(11,18,32,0.45)] will-change-transform">
+              {/* window chrome */}
+              <div className="flex items-center justify-between gap-3 border-b border-line bg-paper-2/50 px-4 py-3 sm:px-5">
+                <div className="flex items-center gap-3">
+                  <span className="hidden gap-1.5 sm:flex" aria-hidden="true">
+                    <span className="size-3 rounded-full bg-[#ff5f57]" />
+                    <span className="size-3 rounded-full bg-[#febc2e]" />
+                    <span className="size-3 rounded-full bg-[#28c840]" />
                   </span>
-                )}
+                  <span className="font-mono text-[0.72rem] text-muted">connectrank / workspace</span>
+                </div>
+                <span
+                  className={clsx(
+                    'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[0.66rem] tracking-[0.06em] uppercase',
+                    sessionId ? 'bg-mint/12 text-[#148a5d] dark:text-mint' : 'bg-flow/10 text-flow',
+                  )}
+                >
+                  <span className={clsx('size-1.5 animate-pulse rounded-full', sessionId ? 'bg-mint' : 'bg-flow')} />
+                  {sessionId ? 'Your network · in RAM' : 'Demo network'}
+                </span>
               </div>
 
-              <button
-                onClick={() => executeSearch(pitch)}
-                disabled={isLoading}
-                className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-300 transition-colors cursor-pointer"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">Refresh Ranking</span>
-              </button>
-            </div>
+              <div className="grid grid-cols-1 lg:h-[min(860px,calc(100dvh-7rem))] lg:min-h-[640px] lg:grid-cols-12">
+                {/* Controls */}
+                <aside
+                  data-lenis-prevent
+                  className="thin-scroll flex flex-col gap-4 border-line p-4 sm:p-5 lg:col-span-5 lg:overflow-y-auto lg:border-r xl:col-span-4"
+                >
+                  <PitchBar
+                    onSearch={(p) => {
+                      setPitch(p);
+                      executeSearch(p);
+                    }}
+                    isLoading={isLoading}
+                    initialValue={pitch}
+                  />
+                  <StatBanner candidates={candidates} totalIndexed={totalIndexed} sessionId={sessionId} secondsRemaining={secondsRemaining} />
+                  <WeightSliders
+                    semanticWeight={semanticWeight}
+                    authorityWeight={authorityWeight}
+                    topK={topK}
+                    minAuthority={minAuthority}
+                    remoteOnly={remoteOnly}
+                    onChangeWeights={(sem, auth) => {
+                      setSemanticWeight(sem);
+                      setAuthorityWeight(auth);
+                    }}
+                    onChangeTopK={setTopK}
+                    onChangeMinAuthority={setMinAuthority}
+                    onChangeRemoteOnly={handleToggleRemoteOnly}
+                    onReset={handleResetWeights}
+                  />
+                </aside>
 
-            {/* Error Alert */}
-            {error && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-300 text-xs flex items-center gap-2 my-2 shrink-0">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            {/* Scrollable Cards Area */}
-            <div className="flex-1 min-h-0 overflow-y-auto pr-1 sm:pr-2 py-3">
-              {/* Loading Skeleton */}
-              {isLoading && candidates.length === 0 && (
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
-                  {[1, 2, 3, 4, 5, 6].map((n) => (
-                    <div key={n} className="glass-card rounded-xl p-4 animate-pulse h-40 bg-slate-200/50 dark:bg-slate-900/40" />
-                  ))}
-                </div>
-              )}
-
-              {/* Candidate Cards Grid */}
-              {candidates.length > 0 && (
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
-                  {candidates
-                    .slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
-                    .map((candidate, idx) => {
-                      const globalRank = (currentPage - 1) * PAGE_SIZE + idx + 1;
-                      return (
-                        <CandidateCard
-                          key={`${candidate.name}-${globalRank}`}
-                          candidate={candidate}
-                          rank={globalRank}
-                          onDraftDM={(c) => setSelectedCandidateForDM(c)}
-                        />
-                      );
-                    })}
-                </div>
-              )}
-
-              {/* Awaiting Upload State */}
-              {!isLoading && candidates.length === 0 && !sessionId && totalIndexed === 0 && (
-                <div className="h-full flex flex-col items-center justify-center text-center p-6 sm:p-10 my-auto">
-                  <div className="w-12 h-12 rounded-2xl bg-blue-600/10 dark:bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-400 mx-auto mb-4">
-                    <Upload className="w-6 h-6" />
+                {/* Results */}
+                <div className="flex min-h-0 flex-col border-t border-line lg:col-span-7 lg:border-t-0 xl:col-span-8">
+                  <div id="results-section" className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-6">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-[1.02rem] font-medium tracking-[-0.02em] text-ink">Recommended Connections</h3>
+                      <span className="rounded-full bg-ink/5 px-2.5 py-0.5 font-mono text-[0.68rem] text-muted">
+                        {candidates.length} {candidates.length === 1 ? 'match' : 'matches'}
+                      </span>
+                      {totalPages > 1 && (
+                        <span className="rounded-full bg-flow/10 px-2.5 py-0.5 font-mono text-[0.68rem] text-flow">
+                          Page {currentPage} of {totalPages}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => executeSearch(pitch)}
+                      disabled={isLoading}
+                      className="group flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.78rem] text-muted transition-colors hover:bg-ink/5 hover:text-ink"
+                    >
+                      <RefreshCw className={clsx('size-3.5 transition-transform duration-700', isLoading ? 'animate-spin' : 'group-hover:rotate-180')} />
+                      <span className="hidden sm:inline">Refresh Ranking</span>
+                    </button>
                   </div>
-                  <h3 className="font-display font-bold text-slate-900 dark:text-white text-base sm:text-lg">Upload Your LinkedIn Network</h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 max-w-md mx-auto leading-relaxed">
-                    Upload your exported <code className="text-blue-600 dark:text-blue-300 font-mono">Connections.csv</code> to begin ranking contacts by skill relevance and hiring authority. Your data is analyzed strictly in volatile RAM with zero disk persistence.
-                  </p>
-                  <button
-                    onClick={() => setIsUploadOpen(true)}
-                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white font-semibold text-xs rounded-xl shadow-md shadow-blue-600/25 transition-all active:scale-95 cursor-pointer"
-                  >
-                    <Upload className="w-4 h-4" />
-                    <span>Upload Connections.csv</span>
-                  </button>
-                </div>
-              )}
 
-              {/* Empty Search Results State */}
-              {!isLoading && candidates.length === 0 && (sessionId || totalIndexed > 0) && !error && (
-                <div className="h-full flex flex-col items-center justify-center text-center p-6 sm:p-10 my-auto">
-                  <Sparkles className="w-7 h-7 text-blue-500 dark:text-blue-400 mx-auto mb-2.5" />
-                  <h3 className="font-display font-semibold text-slate-900 dark:text-white text-sm sm:text-base">No matching connections found</h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 max-w-sm">
-                    Try adjusting your pitch query or relaxing the minimum authority filter.
-                  </p>
-                </div>
-              )}
-            </div>
+                  {error && (
+                    <div className="mx-4 mt-3 flex shrink-0 items-center gap-2 rounded-2xl bg-rose/10 p-3 text-[0.8rem] text-rose ring-1 ring-rose/25 sm:mx-6">
+                      <AlertCircle className="size-4 shrink-0" />
+                      <span>{error}</span>
+                    </div>
+                  )}
 
-            {/* Docked Pagination Bar */}
-            {candidates.length > PAGE_SIZE && (
-              <div className="pt-2.5 border-t border-slate-200/80 dark:border-slate-800/80 mt-auto shrink-0">
-                <Pagination
-                  currentPage={currentPage}
-                  totalPages={Math.ceil(candidates.length / PAGE_SIZE)}
-                  totalItems={candidates.length}
-                  pageSize={PAGE_SIZE}
-                  onPageChange={(page) => {
-                    setCurrentPage(page);
-                    const el = document.getElementById('results-section');
-                    if (el) {
-                      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    }
-                  }}
-                />
+                  <div data-lenis-prevent className="thin-scroll min-h-[320px] flex-1 overflow-y-auto bg-paper-2/40 p-4 sm:p-6 lg:min-h-0">
+                    {isLoading && candidates.length === 0 && (
+                      <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-2">
+                        {[1, 2, 3, 4, 5, 6].map((n) => (
+                          <div key={n} className="h-48 animate-pulse rounded-[22px] bg-ink/[0.05]" style={{ animationDelay: `${n * 90}ms` }} />
+                        ))}
+                      </div>
+                    )}
+
+                    {candidates.length > 0 && (
+                      <div className={clsx('grid grid-cols-1 gap-3.5 transition-opacity duration-500 xl:grid-cols-2', isLoading && 'opacity-50')}>
+                        {candidates.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map((candidate, idx) => {
+                          const globalRank = (currentPage - 1) * PAGE_SIZE + idx + 1;
+                          return (
+                            <CandidateCard
+                              key={`${candidate.name}-${globalRank}-${currentPage}`}
+                              candidate={candidate}
+                              rank={globalRank}
+                              index={idx}
+                              onDraftDM={(c) => setSelectedCandidateForDM(c)}
+                            />
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {!isLoading && candidates.length === 0 && !sessionId && totalIndexed === 0 && (
+                      <div className="flex h-full flex-col items-center justify-center p-6 text-center sm:p-10">
+                        <span className="grid size-16 place-items-center rounded-full bg-gradient-to-br from-flow to-sky text-white shadow-[0_14px_30px_-10px_rgba(47,107,255,0.7)]">
+                          <Upload className="size-7" />
+                        </span>
+                        <h3 className="mt-5 text-[1.3rem] font-medium tracking-[-0.025em] text-ink">Upload Your LinkedIn Network</h3>
+                        <p className="mt-2 max-w-md font-mono text-[0.78rem] leading-[1.75] text-muted">
+                          Upload your exported <code className="text-flow">Connections.csv</code> to begin ranking contacts by skill relevance and hiring authority. Your data is analyzed strictly in volatile RAM with zero disk persistence.
+                        </p>
+                        <button
+                          onClick={() => setIsUploadOpen(true)}
+                          className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-flow px-5 text-[0.86rem] font-medium text-white shadow-[0_10px_24px_-10px_rgba(47,107,255,0.8)] transition-transform active:scale-95"
+                        >
+                          <Upload className="size-4" />
+                          <span>Upload Connections.csv</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {!isLoading && candidates.length === 0 && (sessionId || totalIndexed > 0) && !error && (
+                      <div className="flex h-full flex-col items-center justify-center p-6 text-center sm:p-10">
+                        <Sparkles className="size-8 text-flow" />
+                        <h3 className="mt-3 text-[1.1rem] font-medium tracking-[-0.02em] text-ink">No matching connections found</h3>
+                        <p className="mt-1 max-w-sm text-[0.82rem] text-muted">Try adjusting your pitch query or relaxing the minimum authority filter.</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {candidates.length > PAGE_SIZE && (
+                    <div className="shrink-0 border-t border-line px-4 py-3 sm:px-6">
+                      <Pagination
+                        currentPage={currentPage}
+                        totalPages={totalPages}
+                        totalItems={candidates.length}
+                        pageSize={PAGE_SIZE}
+                        onPageChange={(page) => {
+                          setCurrentPage(page);
+                          scrollToId('results-section', 'nearest');
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* How It Works: 3-Step Pipeline */}
-      <HowItWorks onOpenUpload={() => setIsUploadOpen(true)} />
+        <HowItWorks onOpenUpload={() => setIsUploadOpen(true)} />
+        <ComparisonSection onScrollToRecommender={scrollToRecommender} />
+        <FAQSection />
+        <CTABand onScrollToRecommender={scrollToRecommender} onOpenUpload={() => setIsUploadOpen(true)} />
+      </main>
 
-      {/* Feature Grid: Capabilities Matrix */}
-      <FeatureGrid />
-
-      {/* Transparent Comparison / Pricing Section */}
-      <ComparisonSection onScrollToRecommender={scrollToRecommender} />
-
-      {/* FAQ Section */}
-      <FAQSection />
-
-      {/* Watermark Footer */}
       <WatermarkFooter
         onOpenUpload={() => setIsUploadOpen(true)}
         onOpenTerms={() => setIsTermsOpen(true)}
         onScrollToRecommender={scrollToRecommender}
       />
 
-      {/* Modals */}
       <DMModal
         candidate={selectedCandidateForDM}
         pitch={pitch}
         isOpen={!!selectedCandidateForDM}
         onClose={() => setSelectedCandidateForDM(null)}
       />
-
-      <CSVUploadModal
-        isOpen={isUploadOpen}
-        onClose={() => setIsUploadOpen(false)}
-        onUploadSuccess={handleUploadSuccess}
-      />
-
+      <CSVUploadModal isOpen={isUploadOpen} onClose={() => setIsUploadOpen(false)} onUploadSuccess={handleUploadSuccess} />
       <TermsModal
         isOpen={isTermsOpen}
         onClose={() => setIsTermsOpen(false)}

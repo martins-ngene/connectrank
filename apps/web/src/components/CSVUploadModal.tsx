@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { X, UploadCloud, ShieldCheck, FileSpreadsheet, AlertCircle, HelpCircle } from 'lucide-react';
+import { UploadCloud, ShieldCheck, FileSpreadsheet, AlertCircle, HelpCircle } from 'lucide-react';
+import { SheetOverlay, SheetHeader, sheetContent } from './ui/Sheet';
 import { uploadConnectionsCSV } from '../services/api';
 import { UploadResponse } from '../types';
 import * as Sentry from '@sentry/react';
@@ -54,117 +55,89 @@ export const CSVUploadModal: React.FC<CSVUploadModalProps> = ({
   return (
     <Dialog.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 animate-in fade-in" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[94vw] max-w-xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl p-4 sm:p-6 z-50 text-white outline-none animate-in zoom-in-95">
-          {/* Header */}
-          <div className="flex items-center justify-between pb-3 sm:pb-4 border-b border-slate-800">
-            <div className="flex items-center gap-2.5 min-w-0 pr-2">
-              <div className="w-8 h-8 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center border border-blue-500/30 shrink-0">
-                <FileSpreadsheet className="w-4 h-4" />
+        <SheetOverlay />
+        <Dialog.Content className={sheetContent('max-w-xl max-h-[90vh]')} data-lenis-prevent>
+          <SheetHeader
+            icon={<FileSpreadsheet className="size-[18px]" />}
+            title="Upload LinkedIn Connections"
+            description="Analyze your personal network in an ephemeral, private session"
+          />
+
+          <div className="px-5 py-5 sm:px-7">
+            <div className="flex items-start gap-3 rounded-2xl bg-mint/10 p-4 text-[0.8rem] leading-relaxed text-ink/80 ring-1 ring-mint/25">
+              <ShieldCheck className="mt-0.5 size-5 shrink-0 text-mint" />
+              <div>
+                <span className="block font-medium text-ink">Strict GDPR Zero-Persistence Guarantee</span>
+                Your file is processed purely in volatile RAM. No PII (names, companies, contacts) is ever stored to disk or database. Auto-purged after 30 minutes or immediately upon clicking 'Purge My Data'.
               </div>
-              <div className="min-w-0">
-                <Dialog.Title className="font-display font-semibold text-base sm:text-lg text-white truncate">
-                  Upload LinkedIn Connections
-                </Dialog.Title>
-                <Dialog.Description className="text-xs text-slate-400 truncate">
-                  Analyze your personal network in an ephemeral, private session
-                </Dialog.Description>
+            </div>
+
+            {error && (
+              <div className="mt-3 flex items-center gap-2 rounded-2xl bg-rose/10 p-3 text-[0.8rem] text-rose ring-1 ring-rose/25">
+                <AlertCircle className="size-4 shrink-0" />
+                <span>{error}</span>
               </div>
-            </div>
+            )}
 
-            <Dialog.Close asChild>
-              <button
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors shrink-0"
-                aria-label="Close"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </Dialog.Close>
-          </div>
-
-          {/* Privacy Guarantee Notice */}
-          <div className="mt-4 p-3 sm:p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-start gap-2.5 sm:gap-3 text-xs text-emerald-300">
-            <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 text-emerald-400 mt-0.5" />
-            <div>
-              <span className="font-semibold block text-emerald-200">Strict GDPR Zero-Persistence Guarantee</span>
-              Your file is processed purely in volatile RAM. No PII (names, companies, contacts) is ever stored to disk or database. Auto-purged after 30 minutes or immediately upon clicking 'Purge My Data'.
-            </div>
-          </div>
-
-          {/* Error display */}
-          {error && (
-            <div className="mt-3 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center gap-2 text-xs text-rose-300">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {/* Drag & Drop Area */}
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={handleDrop}
-            onClick={() => fileInputRef.current?.click()}
-            className={`mt-4 border-2 border-dashed rounded-2xl p-5 sm:p-8 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-3 ${
-              isDragging
-                ? 'border-blue-500 bg-blue-500/10 scale-[0.99]'
-                : 'border-slate-700 hover:border-blue-500/50 bg-slate-950/40 hover:bg-slate-950/80'
-            }`}
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".csv"
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files && e.target.files.length > 0) {
-                  handleFile(e.target.files[0]);
-                }
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
               }}
-            />
-
-            <div className="w-12 h-12 rounded-full bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 shadow-md">
-              <UploadCloud className="w-6 h-6" />
-            </div>
-
-            <div>
-              <p className="text-sm font-semibold text-white">
-                {isUploading ? 'Encoding vectors in RAM...' : 'Drop your Connections.csv here or click to browse'}
-              </p>
-              <p className="text-xs text-slate-400 mt-1">
-                Standard LinkedIn data export archive (.csv) up to 15MB
-              </p>
-            </div>
-
-            {isUploading && (
-              <div className="w-48 bg-slate-800 rounded-full h-1.5 overflow-hidden mt-2">
-                <div className="bg-blue-500 h-full animate-pulse w-full" />
-              </div>
-            )}
-          </div>
-
-          {/* LinkedIn Export Guide Accordion */}
-          <div className="mt-4 pt-3 border-t border-slate-800">
-            <button
-              onClick={() => setShowGuide(!showGuide)}
-              className="flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 font-medium"
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              onClick={() => fileInputRef.current?.click()}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && fileInputRef.current?.click()}
+              role="button"
+              tabIndex={0}
+              aria-label="Choose a Connections.csv file to upload"
+              className={`group relative mt-4 flex cursor-pointer flex-col items-center justify-center gap-4 overflow-hidden rounded-[24px] border-2 border-dashed p-8 text-center transition-all duration-500 sm:p-10 ${
+                isDragging ? 'scale-[0.99] border-flow bg-flow/8' : 'border-line bg-paper-2/60 hover:border-flow/50'
+              }`}
             >
-              <HelpCircle className="w-3.5 h-3.5" />
-              <span>How do I export my Connections.csv from LinkedIn?</span>
-            </button>
-
-            {showGuide && (
-              <div className="mt-2.5 p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 space-y-1.5">
-                <p>1. Go to LinkedIn → <strong>Settings & Privacy</strong>.</p>
-                <p>2. Select <strong>Data Privacy</strong> in the left sidebar.</p>
-                <p>3. Click <strong>Get a copy of your data</strong>.</p>
-                <p>4. Check <strong>Connections</strong> and click <strong>Request archive</strong>.</p>
-                <p>5. Download the zip archive from LinkedIn's email and extract <code className="text-blue-300">Connections.csv</code>.</p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv"
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files && e.target.files.length > 0) handleFile(e.target.files[0]);
+                }}
+              />
+              <span className="relative grid size-16 place-items-center">
+                <span className={`absolute inset-0 rounded-full bg-flow/20 ${isUploading || isDragging ? 'animate-ping' : ''}`} />
+                <span className="relative grid size-16 place-items-center rounded-full bg-gradient-to-br from-flow to-sky text-white shadow-[0_14px_30px_-10px_rgba(47,107,255,0.7)] transition-transform duration-700 ease-[var(--ease-apple)] group-hover:-translate-y-1">
+                  <UploadCloud className="size-7" />
+                </span>
+              </span>
+              <div>
+                <p className="text-[0.95rem] font-medium tracking-[-0.01em] text-ink">
+                  {isUploading ? 'Encoding vectors in RAM...' : 'Drop your Connections.csv here or click to browse'}
+                </p>
+                <p className="mt-1 font-mono text-[0.72rem] text-muted">Standard LinkedIn data export archive (.csv) up to 15MB</p>
               </div>
-            )}
+              {isUploading && (
+                <div className="h-1.5 w-48 overflow-hidden rounded-full bg-ink/10">
+                  <div className="h-full w-1/2 animate-[marquee_1.2s_linear_infinite] rounded-full bg-gradient-to-r from-flow to-sky" />
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 border-t border-line pt-4">
+              <button onClick={() => setShowGuide(!showGuide)} className="flex items-center gap-1.5 text-[0.8rem] font-medium text-flow" aria-expanded={showGuide}>
+                <HelpCircle className="size-4" />
+                <span>How do I export my Connections.csv from LinkedIn?</span>
+              </button>
+              {showGuide && (
+                <ol className="animate-fade-in mt-3 space-y-2 rounded-2xl bg-paper-2/60 p-4 text-[0.8rem] text-ink/80 ring-1 ring-line">
+                  <li>1. Go to LinkedIn → <strong className="font-medium text-ink">Settings &amp; Privacy</strong>.</li>
+                  <li>2. Select <strong className="font-medium text-ink">Data Privacy</strong> in the left sidebar.</li>
+                  <li>3. Click <strong className="font-medium text-ink">Get a copy of your data</strong>.</li>
+                  <li>4. Check <strong className="font-medium text-ink">Connections</strong> and click <strong className="font-medium text-ink">Request archive</strong>.</li>
+                  <li>5. Download the zip archive from LinkedIn's email and extract <code className="font-mono text-flow">Connections.csv</code>.</li>
+                </ol>
+              )}
+            </div>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

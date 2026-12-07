@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { X, Copy, Check, MessageSquare, ExternalLink, Sparkles } from 'lucide-react';
+import { Copy, Check, MessageSquare, ExternalLink, Sparkles } from 'lucide-react';
+import { SheetOverlay, SheetHeader, sheetContent } from './ui/Sheet';
 import { Candidate, DMTemplate } from '../types';
 
 interface DMModalProps {
@@ -110,105 +111,83 @@ export const DMModal: React.FC<DMModalProps> = ({
   return (
     <Dialog.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 animate-in fade-in" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[94vw] max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl p-4 sm:p-6 z-50 text-white outline-none animate-in zoom-in-95">
-          {/* Header */}
-          <div className="flex items-center justify-between pb-3 sm:pb-4 border-b border-slate-800">
-            <div className="flex items-center gap-2.5 min-w-0 pr-2">
-              <div className="w-8 h-8 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center border border-blue-500/30 shrink-0">
-                <MessageSquare className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <Dialog.Title className="font-display font-semibold text-base sm:text-lg text-white truncate">
-                  Personalized Cold DM Generator
-                </Dialog.Title>
-                <Dialog.Description className="text-xs text-slate-400 truncate">
-                  Target: {candidate.name} ({candidate.position} at {candidate.company})
-                </Dialog.Description>
-              </div>
+        <SheetOverlay />
+        <Dialog.Content className={sheetContent('max-w-2xl max-h-[90vh]')} data-lenis-prevent>
+          <SheetHeader
+            icon={<MessageSquare className="size-[18px]" />}
+            title="Personalized Cold DM Generator"
+            description={`Target: ${candidate.name} (${candidate.position} at ${candidate.company})`}
+          />
+
+          <div className="px-5 py-5 sm:px-7">
+            <p className="eyebrow mb-3">Strategy</p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {TEMPLATES.map((tmpl) => {
+                const active = selectedTemplateId === tmpl.id;
+                return (
+                  <button
+                    key={tmpl.id}
+                    onClick={() => setSelectedTemplateId(tmpl.id)}
+                    aria-pressed={active}
+                    className={`rounded-2xl p-3 text-left ring-1 transition-all duration-300 ${
+                      active ? 'bg-flow/8 ring-2 ring-flow' : 'bg-paper-2/60 ring-line hover:ring-ink/20'
+                    }`}
+                  >
+                    <div className={`text-[0.8rem] font-medium ${active ? 'text-flow' : 'text-ink'}`}>{tmpl.name}</div>
+                    <div className="mt-1 line-clamp-2 text-[0.7rem] leading-snug text-muted">{tmpl.description}</div>
+                  </button>
+                );
+              })}
             </div>
 
-            <Dialog.Close asChild>
-              <button
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors shrink-0"
-                aria-label="Close"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </Dialog.Close>
-          </div>
-
-          {/* Template Selector Tabs */}
-          <div className="mt-4">
-            <label className="text-xs text-slate-400 font-medium block mb-2">Select Strategy Template:</label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {TEMPLATES.map((tmpl) => (
-                <button
-                  key={tmpl.id}
-                  onClick={() => setSelectedTemplateId(tmpl.id)}
-                  className={`px-3 py-2 sm:py-2.5 rounded-xl text-left border transition-all text-xs cursor-pointer ${
-                    selectedTemplateId === tmpl.id
-                      ? 'bg-blue-600/20 border-blue-500 text-blue-200 font-medium shadow-sm'
-                      : 'bg-slate-800/60 border-slate-700/70 text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <div className="font-semibold">{tmpl.name}</div>
-                  <div className="text-[10px] text-slate-400 line-clamp-1 mt-0.5">{tmpl.description}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Message Textarea */}
-          <div className="mt-4">
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
-              <span>Draft Message:</span>
-              <span className="text-[11px] text-blue-400 flex items-center gap-1">
-                <Sparkles className="w-3 h-3" />
+            <div className="mt-5 mb-2 flex items-center justify-between">
+              <span className="eyebrow">Draft message</span>
+              <span className="flex items-center gap-1 text-[0.72rem] text-flow">
+                <Sparkles className="size-3" />
                 Customizable
               </span>
             </div>
             <textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              rows={7}
-              className="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl p-3 sm:p-3.5 text-xs sm:text-sm text-slate-200 font-mono focus:ring-1 focus:ring-blue-500 outline-none resize-none"
+              rows={9}
+              className="thin-scroll w-full resize-none rounded-2xl bg-paper-2/70 p-4 font-mono text-[0.8rem] leading-[1.7] text-ink ring-1 ring-line outline-none transition-shadow focus:ring-2 focus:ring-flow/60"
             />
           </div>
 
-          {/* Footer Controls */}
-          <div className="mt-5 pt-4 border-t border-slate-800 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="flex flex-col-reverse items-stretch justify-between gap-3 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:px-7">
             {candidate.url ? (
               <a
                 href={candidate.url.startsWith('http') ? candidate.url : `https://${candidate.url}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center sm:justify-start gap-1.5 text-xs text-slate-400 hover:text-blue-300 transition-colors py-1"
+                className="group flex items-center justify-center gap-1.5 text-[0.8rem] text-muted transition-colors hover:text-ink sm:justify-start"
               >
-                <span className="truncate">View {candidate.name}'s Profile</span>
-                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                <span className="link-draw truncate">View {candidate.name}'s Profile</span>
+                <ExternalLink className="size-3.5 shrink-0" />
               </a>
-            ) : <div />}
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white font-medium text-sm transition-all shadow-md shadow-blue-600/25 active:scale-95 cursor-pointer"
-              >
-                {isCopied ? (
-                  <>
-                    <Check className="w-4 h-4 text-emerald-300 shrink-0" />
-                    <span>Copied to Clipboard!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4 shrink-0" />
-                    <span>Copy Message</span>
-                  </>
-                )}
-              </button>
-            </div>
+            ) : (
+              <div />
+            )}
+            <button
+              type="button"
+              onClick={handleCopy}
+              className={`flex h-11 items-center justify-center gap-2 rounded-full px-5 text-[0.88rem] font-medium text-white transition-all duration-500 active:scale-95 ${
+                isCopied ? 'bg-mint' : 'bg-flow shadow-[0_10px_24px_-10px_rgba(47,107,255,0.8)] hover:bg-flow-deep'
+              }`}
+            >
+              {isCopied ? (
+                <>
+                  <Check className="size-4 shrink-0" />
+                  <span>Copied to Clipboard!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="size-4 shrink-0" />
+                  <span>Copy Message</span>
+                </>
+              )}
+            </button>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

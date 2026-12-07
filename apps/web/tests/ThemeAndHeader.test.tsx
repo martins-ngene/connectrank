@@ -11,16 +11,26 @@ describe('useTheme hook', () => {
     document.documentElement.className = '';
   });
 
-  it('defaults to dark theme and sets class on documentElement', () => {
+  it('defaults to the light Flowkeit paper theme and sets class on documentElement', () => {
     const { result } = renderHook(() => useTheme());
+    expect(result.current.theme).toBe('light');
+    expect(result.current.isDark).toBe(false);
+    expect(document.documentElement.classList.contains('light')).toBe(true);
+    expect(localStorage.getItem('connectrank-theme')).toBe('light');
+  });
+
+  it('toggles from light to dark mode and updates localStorage and documentElement', () => {
+    const { result } = renderHook(() => useTheme());
+    act(() => {
+      result.current.toggleTheme();
+    });
+
     expect(result.current.theme).toBe('dark');
     expect(result.current.isDark).toBe(true);
     expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(document.documentElement.classList.contains('light')).toBe(false);
     expect(localStorage.getItem('connectrank-theme')).toBe('dark');
-  });
 
-  it('toggles from dark to light mode and updates localStorage and documentElement', () => {
-    const { result } = renderHook(() => useTheme());
     act(() => {
       result.current.toggleTheme();
     });
@@ -28,25 +38,15 @@ describe('useTheme hook', () => {
     expect(result.current.theme).toBe('light');
     expect(result.current.isDark).toBe(false);
     expect(document.documentElement.classList.contains('light')).toBe(true);
-    expect(document.documentElement.classList.contains('dark')).toBe(false);
     expect(localStorage.getItem('connectrank-theme')).toBe('light');
-
-    act(() => {
-      result.current.toggleTheme();
-    });
-
-    expect(result.current.theme).toBe('dark');
-    expect(result.current.isDark).toBe(true);
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(localStorage.getItem('connectrank-theme')).toBe('dark');
   });
 
   it('reads pre-existing theme from localStorage', () => {
-    localStorage.setItem('connectrank-theme', 'light');
+    localStorage.setItem('connectrank-theme', 'dark');
     const { result } = renderHook(() => useTheme());
-    expect(result.current.theme).toBe('light');
-    expect(result.current.isDark).toBe(false);
-    expect(document.documentElement.classList.contains('light')).toBe(true);
+    expect(result.current.theme).toBe('dark');
+    expect(result.current.isDark).toBe(true);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 });
 
@@ -127,7 +127,7 @@ describe('Header Component', () => {
     expect(drawer).toBeInTheDocument();
 
     // Click navigation item inside drawer to close
-    const featuresLink = within(drawer).getByRole('link', { name: /Features/i });
+    const featuresLink = within(drawer).getByRole('link', { name: /Pricing/i });
     fireEvent.click(featuresLink);
     expect(screen.queryByTestId('mobile-nav-drawer')).toBeNull();
     expect(hamburgerBtn).toHaveAttribute('aria-expanded', 'false');

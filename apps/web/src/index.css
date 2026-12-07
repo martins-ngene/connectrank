@@ -1,203 +1,272 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter/opsz.css";
+@import "@fontsource/geist-mono/400.css";
+@import "@fontsource/geist-mono/500.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@layer base {
-  :root {
-    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-    --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
-  }
+/* ---------------------------------------------------------------------------
+   ConnectRank design tokens — a Flowkeit product.
+   Shares Flowkeit's warm paper, navy ink and "flow" blue, with sky / peach /
+   butter used only as soft light. Theme-dependent colours are CSS variables
+   so every utility (bg-paper, text-ink, border-line…) flips with .dark.
+--------------------------------------------------------------------------- */
+@theme inline {
+  --breakpoint-lg: 60rem;
 
-  html, body {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Inter Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-paper: var(--c-paper);
+  --color-paper-2: var(--c-paper-2);
+  --color-surface: var(--c-surface);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-line: var(--c-line);
+  --color-solid: var(--c-solid);
+  --color-on-solid: var(--c-on-solid);
+
+  --color-flow: #2f6bff;
+  --color-flow-deep: #1c4fe0;
+  --color-sky: #6cc3ff;
+  --color-peach: #ffb38a;
+  --color-butter: #ffd166;
+  --color-mint: #2fbf8a;
+  --color-rose: #f0506e;
+
+  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-marquee: marquee 38s linear infinite;
+}
+
+:root {
+  --c-paper: #f5f6f8;
+  --c-paper-2: #eceef2;
+  --c-surface: #ffffff;
+  --c-ink: #0b1220;
+  --c-muted: #5b6474;
+  --c-line: rgb(11 18 32 / 0.09);
+  --c-solid: #0b1220;
+  --c-on-solid: #ffffff;
+  --glass-bg: rgb(255 255 255 / 0.62);
+  --glass-border: rgb(255 255 255 / 0.75);
+  --glass-shadow: 0 1px 0 rgb(255 255 255 / 0.85) inset, 0 12px 40px -14px rgb(11 18 32 / 0.2);
+  --card-shadow: 0 1px 2px rgb(11 18 32 / 0.04), 0 18px 50px -24px rgb(11 18 32 / 0.22);
+  --blob-opacity: 1;
+  --ill-ga: rgb(255 255 255 / 0.94);
+  --ill-gb: rgb(255 255 255 / 0.5);
+  --ill-gs: rgb(255 255 255 / 1);
+  --ill-ink: #0b1220;
+  --ill-line: rgb(11 18 32 / 0.12);
+  --ill-shadow: rgb(29 58 138 / 0.2);
+  --ill-glow: 0.5;
+  color-scheme: light;
+}
+
+.dark {
+  --c-paper: #070b14;
+  --c-paper-2: #0d1322;
+  --c-surface: #0f1626;
+  --c-ink: #eef2f8;
+  --c-muted: #8a94a8;
+  --c-line: rgb(255 255 255 / 0.08);
+  --c-solid: #f5f6f8;
+  --c-on-solid: #0b1220;
+  --glass-bg: rgb(15 22 38 / 0.62);
+  --glass-border: rgb(255 255 255 / 0.08);
+  --glass-shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 16px 50px -16px rgb(0 0 0 / 0.6);
+  --card-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 24px 60px -28px rgb(0 0 0 / 0.7);
+  --blob-opacity: 0.38;
+  --ill-ga: rgb(44 58 88 / 0.85);
+  --ill-gb: rgb(18 26 44 / 0.6);
+  --ill-gs: rgb(255 255 255 / 0.16);
+  --ill-ink: #eef2f8;
+  --ill-line: rgb(255 255 255 / 0.13);
+  --ill-shadow: rgb(0 0 0 / 0.55);
+  --ill-glow: 0.32;
+  color-scheme: dark;
+}
+
+@keyframes marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     max-width: 100%;
     overflow-x: clip;
   }
+  html.lenis, html.lenis body { height: auto; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
+  .lenis.lenis-stopped { overflow: hidden; }
+  .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
 
   body {
+    background: var(--c-paper);
+    color: var(--c-ink);
     font-family: var(--font-sans);
-    transition: background-color 0.3s ease, color 0.3s ease;
+    font-feature-settings: "ss01", "cv11";
+    overflow-x: clip;
+    max-width: 100%;
+    transition: background-color 0.5s var(--ease-apple), color 0.5s var(--ease-apple);
+  }
+  @media (max-width: 39.99rem) {
+    .font-mono { letter-spacing: -0.015em; }
+  }
+  ::selection { background: var(--color-flow); color: white; }
+  :focus-visible { outline: 2px solid var(--color-flow); outline-offset: 3px; border-radius: 8px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+@layer components {
+  /* Film grain, as on flowkeit.com */
+  .grain::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    background-size: 180px;
+    opacity: 0.05;
+    mix-blend-mode: multiply;
+  }
+  .dark .grain::after { mix-blend-mode: screen; opacity: 0.035; }
+
+  /* Faint engineering grid behind light sections */
+  .grid-lines {
+    background-image:
+      linear-gradient(to right, var(--c-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--c-line) 1px, transparent 1px);
+    background-size: 88px 88px;
+    mask-image: radial-gradient(ellipse at 50% 35%, black 25%, transparent 75%);
+  }
+  .dot-grid {
+    background-image: radial-gradient(var(--c-line) 1.2px, transparent 1.2px);
+    background-size: 22px 22px;
   }
 
-
-  /* Default light theme */
-  html:not(.dark) body {
-    background-color: #f8fafc;
-    color: #0f172a;
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--c-muted);
   }
 
-  /* Dark theme */
-  html.dark body {
-    background-color: #030712;
-    color: #f8fafc;
+  .display {
+    font-variation-settings: "opsz" 32;
+    letter-spacing: -0.045em;
+    line-height: 0.95;
+    font-weight: 560;
   }
 
-  h1, h2, h3, h4, .font-display {
-    font-family: var(--font-display);
+  /* Accent words: solid flow blue (no gradient) */
+  .text-gradient { color: var(--color-flow); }
+  .dark .text-gradient { color: #6f97ff; }
+
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
   }
-}
 
-/* Custom Glassmorphic Utilities */
-.glass-panel {
-  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-}
-
-html.dark .glass-panel {
-  background: rgba(15, 23, 42, 0.7);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-html:not(.dark) .glass-panel {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(226, 232, 240, 0.85);
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
-}
-
-.glass-card {
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-html.dark .glass-card {
-  background: rgba(17, 24, 39, 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-html.dark .glass-card:hover {
-  background: rgba(24, 33, 53, 0.88);
-  border-color: rgba(59, 130, 246, 0.35);
-  box-shadow: 0 10px 30px -10px rgba(59, 130, 246, 0.15);
-  transform: translateY(-2px);
-}
-
-html:not(.dark) .glass-card {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.04);
-}
-
-html:not(.dark) .glass-card:hover {
-  background: #ffffff;
-  border-color: rgba(59, 130, 246, 0.35);
-  box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.1);
-  transform: translateY(-2px);
-}
-
-.glow-blue {
-  box-shadow: 0 0 35px -5px rgba(59, 130, 246, 0.25);
-}
-
-/* Background Radial Glows */
-.hero-glow-dark {
-  background: radial-gradient(circle at 50% 10%, rgba(37, 99, 235, 0.14) 0%, rgba(56, 189, 248, 0.06) 35%, transparent 70%);
-}
-
-.hero-glow-light {
-  background: radial-gradient(circle at 50% 10%, rgba(219, 234, 254, 0.5) 0%, rgba(224, 242, 254, 0.25) 35%, transparent 70%);
-}
-
-/* Custom scrollbars */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-html.dark ::-webkit-scrollbar-track {
-  background: #090d16;
-}
-
-html.dark ::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 4px;
-}
-
-html.dark ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
-}
-
-html:not(.dark) ::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-
-html:not(.dark) ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
-}
-
-html:not(.dark) ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-/* Smooth Animation Keyframes */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
+  /* Solid "sheet" surfaces used for app chrome and cards */
+  .sheet {
+    background: var(--c-surface);
+    border: 1px solid var(--c-line);
+    box-shadow: var(--card-shadow);
   }
-  to {
-    opacity: 1;
+
+  /* Legacy names kept so older markup still renders in the new system */
+  .glass-panel { background: var(--c-surface); border-color: var(--c-line); }
+  .glass-card {
+    background: var(--c-surface);
+    border: 1px solid var(--c-line);
+    box-shadow: var(--card-shadow);
+    transition: transform 0.6s var(--ease-apple), box-shadow 0.6s var(--ease-apple), border-color 0.4s;
   }
-}
 
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
+  .split-line { display: block; overflow: hidden; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+  .split-word { display: inline-block; will-change: transform; }
+
+  /* Underline that draws in on hover */
+  .link-draw {
+    background: linear-gradient(currentColor, currentColor) left bottom / 0% 1px no-repeat;
+    transition: background-size 0.5s var(--ease-apple);
+    padding-bottom: 2px;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  .group:hover .link-draw, .link-draw:hover { background-size: 100% 1px; }
+
+  .thin-scroll { scrollbar-width: thin; scrollbar-color: var(--c-line) transparent; }
 }
 
-@keyframes floatSlow {
-  0%, 100% {
-    transform: translate(-50%, -50%) scale(1);
-  }
-  50% {
-    transform: translate(-50%, -53%) scale(1.05);
-  }
-}
+/* Brighter blue for text on the dark theme (fills keep the brand blue) */
+.dark .text-flow { color: #6f97ff; }
 
-/* Smooth Animation Utility Classes */
-.animate-fade-in {
-  animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+/* Fallback entrance used by toasts and freshly mounted result cards */
+@keyframes rise-in {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.985); }
+  to { opacity: 1; transform: none; }
 }
+.animate-rise { animation: rise-in 0.9s var(--ease-out-expo) both; }
+.animate-fade-in-up { animation: rise-in 0.8s var(--ease-out-expo) both; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.animate-fade-in { animation: fade-in 0.4s var(--ease-apple) both; }
 
-.animate-fade-in-up {
-  animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
+/* Dialog motion (Radix sets data-state) */
+@keyframes dlg-in { from { opacity: 0; transform: translateY(18px) scale(0.965); } to { opacity: 1; transform: none; } }
+@keyframes ovl-in { from { opacity: 0; } to { opacity: 1; } }
+.dlg[data-state="open"] { animation: dlg-in 0.6s var(--ease-out-expo) both; }
+.ovl[data-state="open"] { animation: ovl-in 0.4s var(--ease-apple) both; }
 
-.animate-float-slow {
-  animation: floatSlow 8s ease-in-out infinite;
-}
+/* ---------------------------------------------------------------------------
+   Glass-orb illustrations (components/illustrations/Orbs.tsx)
+--------------------------------------------------------------------------- */
+@keyframes ill-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes ill-float-alt { 0%, 100% { transform: translateY(-4px); } 50% { transform: translateY(4px); } }
+@keyframes ill-spin { to { transform: rotate(360deg); } }
+@keyframes ill-tilt { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@keyframes ill-dash { to { stroke-dashoffset: -24; } }
+@keyframes ill-pulse { 0%, 100% { opacity: 0.35; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
+@keyframes ill-drop { 0% { transform: translateY(-14px); opacity: 0; } 25% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(34px); opacity: 0; } }
+@keyframes ill-evaporate { 0% { transform: translateY(0) scale(1); opacity: 0.9; } 100% { transform: translateY(-46px) scale(0.3); opacity: 0; } }
+@keyframes ill-fly { 0% { offset-distance: 0%; opacity: 0; } 10% { opacity: 1; } 85% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
+@keyframes ill-cycle { 0%, 28% { transform: translate(0, 0); opacity: 1; } 33% { transform: translate(18px, 22px); opacity: 0; } 34%, 95% { transform: translate(-12px, -14px); opacity: 0; } 100% { transform: translate(0, 0); opacity: 1; } }
+@keyframes ill-type { 0%, 10% { transform: scaleX(0); } 60%, 100% { transform: scaleX(1); } }
+@keyframes ill-ring { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 120; } }
 
-.animate-delay-100 {
-  animation-delay: 100ms;
-}
+.ill-float { animation: ill-float 5s ease-in-out infinite; transform-box: fill-box; }
+.ill-float-alt { animation: ill-float-alt 6s ease-in-out infinite; transform-box: fill-box; }
+.ill-spin { animation: ill-spin 22s linear infinite; }
+.ill-spin-fast { animation: ill-spin 9s linear infinite; }
+.ill-spin-rev { animation: ill-spin 16s linear infinite reverse; }
+.ill-tilt { animation: ill-tilt 5.5s var(--ease-apple) infinite; }
+.ill-dash { animation: ill-dash 1.4s linear infinite; }
+.ill-pulse { animation: ill-pulse 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.ill-drop { animation: ill-drop 2.4s var(--ease-apple) infinite; }
+.ill-evaporate { animation: ill-evaporate 3s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.ill-fly { animation: ill-fly 3.6s var(--ease-apple) infinite; }
+.ill-cycle { animation: ill-cycle 6s var(--ease-apple) infinite; }
+.ill-type { animation: ill-type 2.8s var(--ease-apple) infinite alternate; transform-box: fill-box; transform-origin: left center; }
+.ill-ring { animation: ill-ring 6s linear infinite; }
 
-.animate-delay-200 {
-  animation-delay: 200ms;
-}
+/* Pause illustration loops when their card is off-screen (set by App) */
+.ill-paused * { animation-play-state: paused !important; }
 
-.animate-delay-300 {
-  animation-delay: 300ms;
-}
-
-.animate-delay-400 {
-  animation-delay: 400ms;
-}
-
-/* Reduced motion accessibility */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

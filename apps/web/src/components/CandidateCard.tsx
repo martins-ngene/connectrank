@@ -1,127 +1,166 @@
 import React from 'react';
-import { ExternalLink, MessageSquare, Award, Sparkles, Building, Briefcase, Globe } from 'lucide-react';
+import clsx from 'clsx';
+import { ArrowUpRight, MessageSquare, Crown, Globe, Building2 } from 'lucide-react';
 import { Candidate } from '../types';
 
 interface CandidateCardProps {
   candidate: Candidate;
   rank: number;
   onDraftDM: (candidate: Candidate) => void;
+  /** Index on the current page, used to stagger the entrance. */
+  index?: number;
 }
 
-export const CandidateCard: React.FC<CandidateCardProps> = ({
-  candidate,
-  rank,
-  onDraftDM,
-}) => {
-  const isTopMatch = rank === 1;
+const tierStyle = (tier: string) => {
+  switch (tier) {
+    case 'Direct Decision Maker':
+      return 'bg-butter/25 text-[#a06d00] dark:text-butter';
+    case 'Engineering Lead':
+      return 'bg-flow/10 text-flow';
+    case 'Senior Peer Referral':
+      return 'bg-sky/15 text-[#1f7fc4] dark:text-sky';
+    default:
+      return 'bg-ink/5 text-muted';
+  }
+};
 
-  // Seniority badge colors
-  const getTierColor = (tier: string) => {
-    switch (tier) {
-      case 'Direct Decision Maker':
-        return 'bg-amber-500/10 text-amber-300 border-amber-500/20';
-      case 'Engineering Lead':
-        return 'bg-blue-500/10 text-blue-400 border-blue-500/20';
-      case 'Senior Peer Referral':
-        return 'bg-cyan-500/10 text-cyan-300 border-cyan-500/20';
-      default:
-        return 'bg-slate-500/10 text-slate-400 border-slate-500/20';
-    }
-  };
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((n) => n[0]?.toUpperCase())
+    .join('');
+
+const AVATAR = [
+  'from-flow to-sky',
+  'from-peach to-[#ff8a7a]',
+  'from-[#7a8bff] to-flow',
+  'from-mint to-sky',
+  'from-butter to-peach',
+];
+
+export const CandidateCard: React.FC<CandidateCardProps> = ({ candidate, rank, onDraftDM, index = 0 }) => {
+  const isTopMatch = rank === 1;
+  const pct = Math.max(0, Math.min(100, candidate.score));
+  const C = 2 * Math.PI * 20;
 
   return (
-    <div className={`glass-card rounded-xl p-3.5 sm:p-4 relative overflow-hidden flex flex-col justify-between border border-slate-200 dark:border-slate-800/80 animate-fade-in-up hover:-translate-y-0.5 transition-all duration-200 ${
-      isTopMatch ? 'ring-2 ring-blue-500/50 shadow-xl shadow-blue-500/10' : ''
-    }`}>
-      {/* Top Banner for Rank #1 */}
+    <article
+      className={clsx(
+        'group relative flex flex-col justify-between overflow-hidden rounded-[22px] bg-surface p-4 ring-1 transition-[transform,box-shadow] duration-700 ease-[var(--ease-apple)] animate-rise hover:-translate-y-1 sm:p-5',
+        isTopMatch
+          ? 'ring-flow/40 shadow-[0_24px_60px_-28px_rgba(47,107,255,0.55)]'
+          : 'ring-line shadow-[0_1px_2px_rgba(11,18,32,0.04)] hover:shadow-[0_24px_50px_-28px_rgba(11,18,32,0.35)]',
+      )}
+      style={{ animationDelay: `${index * 60}ms` }}
+    >
       {isTopMatch && (
-        <div className="absolute top-0 right-0 bg-gradient-to-l from-blue-600 to-sky-600 text-white text-[10px] font-bold px-2.5 sm:px-3 py-1 rounded-bl-xl uppercase tracking-wider flex items-center gap-1 shadow-sm">
-          <Award className="w-3 h-3" />
-          <span>#1 Top Recommendation</span>
-        </div>
+        <div className="pointer-events-none absolute -top-16 -right-16 size-40 rounded-full bg-flow/15 blur-2xl" aria-hidden="true" />
       )}
 
-      <div>
-        {/* Header: Rank + Name + Score */}
-        <div className="flex items-start justify-between gap-2.5 mb-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-display font-bold text-xs sm:text-sm shrink-0 ${
-              isTopMatch
-                ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
-            }`}>
-              #{rank}
-            </div>
+      <div className="relative">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className={clsx(
+                'relative grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br text-[0.8rem] font-semibold text-white',
+                AVATAR[rank % AVATAR.length],
+              )}
+              aria-hidden="true"
+            >
+              {initials(candidate.name) || '•'}
+              <span className="absolute -right-1 -bottom-1 grid h-5 min-w-5 place-items-center rounded-full bg-solid px-1 font-mono text-[0.6rem] text-on-solid ring-2 ring-surface">
+                {rank}
+              </span>
+            </span>
             <div className="min-w-0">
-              <h3 className="font-semibold text-slate-900 dark:text-white text-sm sm:text-base hover:text-blue-600 dark:hover:text-blue-300 transition-colors truncate">
-                {candidate.name}
-              </h3>
-              <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                <Building className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
+              <h3 className="truncate text-[0.98rem] font-medium tracking-[-0.015em] text-ink">{candidate.name}</h3>
+              <div className="mt-0.5 flex items-center gap-1.5 text-[0.76rem] text-muted">
+                <Building2 className="size-3.5 shrink-0" />
                 <span className="truncate">{candidate.company}</span>
               </div>
             </div>
           </div>
 
-          {/* Composite Score Pill */}
-          <div className="text-right shrink-0">
-            <div className="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-300 text-xs font-bold font-display">
-              <Sparkles className="w-3 h-3 shrink-0" />
-              <span>{candidate.score}</span>
-            </div>
+          {/* score ring */}
+          <div className="relative grid size-[52px] shrink-0 place-items-center" title="Composite score">
+            <svg viewBox="0 0 48 48" className="absolute inset-0 -rotate-90" aria-hidden="true">
+              <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" className="text-ink/[0.07]" strokeWidth="4" />
+              <circle
+                cx="24"
+                cy="24"
+                r="20"
+                fill="none"
+                stroke="url(#cr-score)"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeDasharray={C}
+                strokeDashoffset={C * (1 - pct / 100)}
+                className="transition-[stroke-dashoffset] duration-1000 ease-[var(--ease-apple)]"
+              />
+              <defs>
+                <linearGradient id="cr-score" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#2f6bff" />
+                  <stop offset="1" stopColor="#6cc3ff" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <span className="text-[0.78rem] font-semibold tracking-[-0.02em] text-ink tabular-nums">{candidate.score}</span>
           </div>
         </div>
 
-        {/* Position Title */}
-        <div className="flex items-start gap-1.5 text-xs text-slate-700 dark:text-slate-300 mb-3 bg-slate-100/70 dark:bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-200 dark:border-slate-800/60">
-          <Briefcase className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400 mt-0.5 shrink-0" />
-          <span className="font-medium line-clamp-2">{candidate.position}</span>
-        </div>
+        {isTopMatch && (
+          <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-flow px-2.5 py-1 font-mono text-[0.62rem] tracking-[0.08em] text-white uppercase">
+            #1 Top Recommendation
+          </span>
+        )}
 
-        {/* Match Metrics Chips */}
-        <div className="flex flex-wrap gap-1 sm:gap-1.5 mb-4">
-          <span className={`text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded-md border ${getTierColor(candidate.seniority_tier)}`}>
+        <p className="mt-3 line-clamp-2 text-[0.82rem] leading-snug text-ink/80">{candidate.position}</p>
+
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          <span className={clsx('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.68rem] font-medium', tierStyle(candidate.seniority_tier))}>
+            {candidate.seniority_tier === 'Direct Decision Maker' && <Crown className="size-3" />}
             {candidate.seniority_tier} (Weight {candidate.authority_weight})
           </span>
-          <span className="text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60">
+          <span className="rounded-full bg-ink/5 px-2.5 py-1 text-[0.68rem] text-ink/70">
             Semantic Match: {candidate.semantic_match_pct}%
           </span>
           {candidate.is_remote_friendly && (
             <span
-              className="text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 flex items-center gap-1"
-              title={candidate.remote_label || "Remote / Worldwide Friendly"}
+              className="inline-flex items-center gap-1 rounded-full bg-mint/12 px-2.5 py-1 text-[0.68rem] font-medium text-[#148a5d] dark:text-mint"
+              title={candidate.remote_label || 'Remote / Worldwide Friendly'}
             >
-              <Globe className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>{candidate.remote_label || "Remote / Worldwide"}</span>
+              <Globe className="size-3 shrink-0" />
+              <span>{candidate.remote_label || 'Remote / Worldwide'}</span>
             </span>
           )}
         </div>
       </div>
 
-      {/* Footer Actions */}
-      <div className="pt-3 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2">
+      <div className="relative mt-4 flex items-center justify-between gap-2 border-t border-line pt-3.5">
         {candidate.url ? (
           <a
             href={candidate.url.startsWith('http') ? candidate.url : `https://${candidate.url}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-300 transition-colors py-1"
+            className="group/l inline-flex items-center gap-1 text-[0.78rem] text-muted transition-colors hover:text-ink"
           >
-            <span>View Profile</span>
-            <ExternalLink className="w-3 h-3" />
+            <span className="link-draw">View Profile</span>
+            <ArrowUpRight className="size-3.5 transition-transform duration-500 group-hover/l:translate-x-0.5 group-hover/l:-translate-y-0.5" />
           </a>
         ) : (
-          <span className="text-xs text-slate-400 dark:text-slate-500 py-1">No profile link</span>
+          <span className="text-[0.78rem] text-muted/70">No profile link</span>
         )}
-
         <button
           onClick={() => onDraftDM(candidate)}
-          className="flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg bg-blue-600/10 dark:bg-blue-600/20 hover:bg-blue-600 text-blue-700 dark:text-blue-300 hover:text-white border border-blue-500/30 text-xs font-medium transition-all active:scale-95 cursor-pointer"
+          className="group/b relative inline-flex h-9 items-center gap-1.5 overflow-hidden rounded-full bg-flow/10 px-3.5 text-[0.78rem] font-medium text-flow transition-colors duration-500 hover:text-white"
         >
-          <MessageSquare className="w-3.5 h-3.5" />
-          <span>Draft Cold DM</span>
+          <span className="absolute inset-0 translate-y-full rounded-full bg-flow transition-transform duration-500 ease-[var(--ease-apple)] group-hover/b:translate-y-0" aria-hidden="true" />
+          <MessageSquare className="relative size-3.5" />
+          <span className="relative">Draft Cold DM</span>
         </button>
       </div>
-    </div>
+    </article>
   );
 };
